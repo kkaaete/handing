@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <title>JUAPOKER MANAGER PRO - Sistema de Gestão</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            background-attachment: fixed;
+            overscroll-behavior-y: none;
+            touch-action: manipulation;
+            color: #e2e8f0;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .neon-border {
+            box-shadow: 0 0 5px rgba(139, 92, 246, 0.5),
+                        0 0 10px rgba(139, 92, 246, 0.3),
+                        inset 0 0 5px rgba(139, 92, 246, 0.1);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: slideUp 0.4s ease-out; }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .active-tab { 
+            border-bottom: 3px solid #8b5cf6; 
+            color: #8b5cf6;
+            text-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+        }
+        
+        .poker-table {
+            position: relative; width: 100%; max-width: 500px; height: 300px;
+            background: radial-gradient(circle at center, #059669 0%, #064e3b 40%, #022c22 100%);
+            border: 10px solid #374151; 
+            border-radius: 50%; 
+            margin: 20px auto;
+            box-shadow: 
+                0 0 30px rgba(5, 150, 105, 0.3),
+                inset 0 0 60px rgba(0,0,0,0.6),
+                0 20px 40px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+        }
+
+        .seat {
+            position: absolute; 
+            width: 75px; 
+            height: 42px; 
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid #475569; 
+            border-radius: 10px; 
+            display: flex;
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            font-size: 9px; 
+            font-weight: 800; 
+            color: #f8fafc; 
+            transform: translate(-50%, -50%);
+            box-shadow: 
+                0 4px 6px rgba(0,0,0,0.4),
+                0 0 0 1px rgba(255,255,255,0.05);
+            z-index: 10;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .seat:hover {
+            transform: translate(-50%, -50%) scale(1.15);
+            z-index: 30;
+            box-shadow: 
+                0 0 20px rgba(139, 92, 246, 0.6),
+                0 0 40px rgba(139, 92, 246, 0.3);
+            border-color: #8b5cf6;
+        }
+
+        .seat.dealer {
+            background: linear-gradient(145deg, #dc2626, #991b1b);
+            border-color: #fbbf24;
+            box-shadow: 
+                0 0 20px rgba(251, 191, 36, 0.6),
+                0 0 40px rgba(220, 38, 38, 0.4);
+            z-index: 20; 
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .seat.dealer:hover {
+            transform: translate(-50%, -50%) scale(1.25);
+            box-shadow: 
+                0 0 30px rgba(251, 191, 36, 0.8),
+                0 0 60px rgba(220, 38, 38, 0.5);
+        }
+
+        .seat.dealer::after {
+            content: "D"; 
+            position: absolute; 
+            top: -12px; 
+            right: -12px;
+            background: linear-gradient(145deg, #fbbf24, #f59e0b); 
+            color: #000; 
+            width: 24px; 
+            height: 24px;
+            border-radius: 50%; 
+            font-size: 12px; 
+            font-weight: 900;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            border: 3px solid #78350f; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        .player-list-container { 
+            max-height: 500px; 
+            overflow-y: auto; 
+            scrollbar-width: thin;
+            scrollbar-color: #8b5cf6 #1e293b;
+        }
+
+        .player-list-container::-webkit-scrollbar { width: 6px; }
+        .player-list-container::-webkit-scrollbar-track { background: #0f172a; border-radius: 3px; }
+        .player-list-container::-webkit-scrollbar-thumb { 
+            background: linear-gradient(180deg, #8b5cf6, #6366f1); 
+            border-radius: 3px; 
+        }
+        
+        .frequent-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .frequent-btn {
+            background: linear-gradient(145deg, #312e81, #1e1b4b);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            color: #c4b5fd;
+            padding: 12px 8px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .frequent-btn:hover {
+            background: linear-gradient(145deg, #4c1d95, #5b21b6);
+            border-color: #8b5cf6;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .frequent-btn:active {
+            transform: scale(0.95);
+        }
+
+        .input-glow:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+            border-color: #8b5cf6;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4);
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.8));
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #8b5cf6, transparent);
+        }
+
+        .podium-1 { background: linear-gradient(145deg, rgba(251, 191, 36, 0.2), rgba(180, 83, 9, 0.1)); border-color: rgba(251, 191, 36, 0.5); }
+        .podium-2 { background: linear-gradient(145deg, rgba(148, 163, 184, 0.2), rgba(71, 85, 105, 0.1)); border-color: rgba(148, 163, 184, 0.5); }
+        .podium-3 { background: linear-gradient(145deg, rgba(249, 115, 22, 0.2), rgba(154, 52, 18, 0.1)); border-color: rgba(249, 115, 22, 0.5); }
+
+        @media print {
+            body { background: white; color: black; }
+            .no-print { display: none !important; }
+            .glass-panel { background: white !important; border: 1px solid #ccc !important; }
+        }
+
+        .seats-list {
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px; 
+            margin-top: 20px;
+        }
+
+        .seat-item {
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            padding: 10px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border-radius: 8px; 
+            border-left: 4px solid #6366f1;
+            font-size: 14px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .seat-item.dealer-item {
+            border-left-color: #fbbf24;
+            background: linear-gradient(90deg, rgba(180, 83, 9, 0.3), rgba(15, 23, 42, 0.8));
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.2);
+        }
+
+        .loading-overlay {
+            position: fixed; inset: 0; 
+            background: rgba(15, 23, 42, 0.95);
+            display: none; 
+            align-items: center; 
+            justify-content: center;
+            z-index: 9999; 
+            flex-direction: column; 
+            gap: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .loading-spinner {
+            width: 60px; 
+            height: 60px; 
+            border: 4px solid rgba(139, 92, 246, 0.3);
+            border-top-color: #8b5cf6; 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            .poker-table { height: 260px !important; border-width: 8px; }
+            .seat { width: 65px; height: 36px; font-size: 8px; }
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #c4b5fd 0%, #8b5cf6 50%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .text-gold {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+<base target="_blank">
+</head>
+<body class="min-h-screen no-select">
+
+    <div id="loadingOverlay" class="loading-overlay no-print">
+        <div class="loading-spinner"></div>
+        <p class="text-violet-400 font-bold uppercase tracking-widest text-sm">Gerando imagem...</p>
+    </div>
+
+    <div id="resetModal" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4 no-print backdrop-blur-sm">
+        <div class="glass-panel p-8 rounded-2xl border border-red-500/30 max-w-md w-full shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-gradient-to-br from-red-500/20 to-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/30">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-black text-red-400 uppercase mb-2 tracking-wider">Zona de Perigo</h3>
+                <p class="text-sm text-slate-400">Digite a senha para apagar todos os dados.</p>
+            </div>
+            <input type="password" id="resetPassword" placeholder="Digite a senha..." 
+                class="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-4 text-center text-xl font-mono tracking-widest mb-4 input-glow text-white"
+                onkeypress="if(event.key==='Enter') confirmReset()">
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeResetModal()" class="bg-slate-700 hover:bg-slate-600 py-3 rounded-lg font-bold text-sm uppercase transition">Cancelar</button>
+                <button onclick="confirmReset()" class="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 py-3 rounded-lg font-bold text-sm uppercase shadow-lg shadow-red-900/50 transition">Confirmar Reset</button>
+            </div>
+            <p id="resetError" class="text-red-400 text-xs text-center mt-3 hidden font-bold">Senha incorreta!</p>
+        </div>
+    </div>
+
+    <div id="validationModal" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4 no-print backdrop-blur-sm">
+        <div class="glass-panel p-6 rounded-2xl border border-amber-500/30 max-w-md w-full shadow-2xl">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-amber-500/20 to-amber-900/20 rounded-full flex items-center justify-center mx-auto mb-3 border border-amber-500/30">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-black text-amber-400 uppercase mb-2 tracking-wider">Atenção</h3>
+                <p id="validationMessage" class="text-sm text-slate-300 whitespace-pre-line"></p>
+            </div>
+            <button onclick="closeValidationModal()" class="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 py-3 rounded-lg font-bold text-sm uppercase shadow-lg shadow-amber-900/30 transition">Entendi</button>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-4">
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 border-b border-violet-500/20 pb-6 gap-4 no-print">
+            <div class="flex items-center gap-4">
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-black tracking-tight mb-1">
+                        <span class="text-gradient italic">JUAPOKER</span> 
+                        <span class="text-slate-100 italic">MANAGER PRO</span>
+                    </h1>
+                    <p class="text-violet-400/80 text-xs font-bold uppercase tracking-[0.2em]">Gestão de Torneios & Ranking</p>
+                </div>
+                <button onclick="openResetModal()" class="glass-panel hover:bg-red-900/20 border border-red-500/30 text-red-400 px-3 py-2 rounded-lg text-xs font-bold uppercase transition flex items-center gap-2 group">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 group-hover:rotate-90 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Reset
+                </button>
+            </div>
+            <div class="flex gap-4 w-full md:w-auto">
+                <div class="flex-1 md:flex-none stat-card p-5 rounded-xl">
+                    <p class="text-[10px] text-violet-400 font-bold uppercase tracking-widest mb-1">Premiação Líquida</p>
+                    <p id="netPotDisplay" class="text-3xl font-mono text-emerald-400 font-black drop-shadow-lg">R$ 0,00</p>
+                </div>
+                <div class="flex-1 md:flex-none stat-card p-5 rounded-xl">
+                    <p class="text-[10px] text-indigo-400 font-bold uppercase tracking-widest mb-1">Jogadores</p>
+                    <p id="confirmedCount" class="text-3xl font-mono text-indigo-400 font-black">0/0</p>
+                </div>
+            </div>
+        </header>
+
+        <nav class="flex space-x-2 md:space-x-6 mb-8 border-b border-violet-500/20 overflow-x-auto pb-1 no-print">
+            <button onclick="showTab('financeiro')" id="tab-financeiro" class="pb-3 px-4 font-bold active-tab transition text-xs uppercase whitespace-nowrap hover:text-violet-300">Financeiro</button>
+            <button onclick="showTab('status')" id="tab-status" class="pb-3 px-4 font-bold transition text-xs uppercase whitespace-nowrap text-amber-400 hover:text-amber-300">⚠️ Status Pagto</button>
+            <button onclick="showTab('pix')" id="tab-pix" class="pb-3 px-4 font-bold transition text-xs uppercase whitespace-nowrap text-emerald-400 hover:text-emerald-300">💳 Pix</button>
+            <button onclick="showTab('mesas')" id="tab-mesas" class="pb-3 px-4 font-bold transition text-xs uppercase whitespace-nowrap hover:text-violet-300">🎲 Mesas</button>
+            <button onclick="showTab('ranking')" id="tab-ranking" class="pb-3 px-4 font-bold transition text-xs uppercase whitespace-nowrap hover:text-violet-300">🏆 Finalizar</button>
+        </nav>
+
+        <section id="content-financeiro" class="tab-content active">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="glass-panel p-6 rounded-2xl neon-border">
+                        <h2 class="text-sm font-black mb-4 text-violet-400 uppercase tracking-widest italic">⚙️ Parâmetros</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 uppercase font-bold mb-1">Buy-in (R$)</label>
+                                <input type="number" id="cfg-buyin" value="55" min="0" step="0.01" onchange="updateAllTotals()" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-sm input-glow font-bold text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-amber-400 uppercase font-bold mb-1">Taxa Administrativa (R$)</label>
+                                <input type="number" id="cfg-tax" value="10" min="0" step="0.01" onchange="updateAllTotals()" class="w-full bg-slate-900/50 border border-amber-600/50 rounded-lg p-3 text-sm input-glow font-bold text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 uppercase font-bold mb-1">Rebuy (R$)</label>
+                                <input type="number" id="cfg-rebuy" value="55" min="0" step="0.01" onchange="updateAllTotals()" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-sm input-glow font-bold text-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-5 rounded-2xl h-fit">
+                        <h2 class="text-sm font-black mb-3 text-violet-400 uppercase tracking-widest italic">👥 Frequentes</h2>
+                        <div id="frequentPlayersList" class="frequent-grid"></div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3 glass-panel p-6 rounded-2xl neon-border flex flex-col">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                        <h2 class="text-xl font-black italic uppercase text-slate-100">Controle de Caixa</h2>
+                        <div class="flex space-x-2 w-full md:w-auto">
+                            <input type="text" id="playerName" class="flex-1 bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-3 text-sm input-glow font-bold uppercase placeholder-slate-500 text-white" placeholder="NOME DO JOGADOR..." onkeypress="if(event.key==='Enter') addPlayer()">
+                            <button onclick="addPlayer()" class="btn-primary px-6 py-3 rounded-lg text-xs font-black uppercase shadow-lg whitespace-nowrap">Adicionar</button>
+                        </div>
+                    </div>
+                    <div class="player-list-container border border-violet-500/20 rounded-xl bg-slate-900/30 flex-1">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-800/50 text-[10px] text-slate-400 uppercase sticky top-0 border-b border-violet-500/20 z-20">
+                                <tr>
+                                    <th class="p-4">Jogador</th>
+                                    <th class="p-4 text-center">Confirmado</th>
+                                    <th class="p-4 text-center">Pg Entrada</th>
+                                    <th class="p-4 text-center">Rebuys</th>
+                                    <th class="p-4 text-right">Total</th>
+                                    <th class="p-4 w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="playerTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="content-status" class="tab-content">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-panel p-6 rounded-2xl border-l-4 border-l-emerald-500 neon-border">
+                    <h3 class="text-lg font-black text-emerald-400 uppercase mb-4 flex items-center gap-2">
+                        <span class="w-3 h-3 bg-emerald-500 rounded-full animate-pulse shadow-lg shadow-emerald-500/50"></span>
+                        PAGOU (Entrada)
+                    </h3>
+                    <div id="paidList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                    <div class="mt-4 pt-4 border-t border-violet-500/20">
+                        <p class="text-xs text-slate-400 uppercase font-bold">Total Recebido</p>
+                        <p id="totalPaidAmount" class="text-2xl font-mono font-black text-emerald-400">R$ 0,00</p>
+                    </div>
+                </div>
+                <div class="glass-panel p-6 rounded-2xl border-l-4 border-l-red-500 neon-border">
+                    <h3 class="text-lg font-black text-red-400 uppercase mb-4 flex items-center gap-2">
+                        <span class="w-3 h-3 bg-red-500 rounded-full animate-pulse shadow-lg shadow-red-500/50"></span>
+                        FALTA PAGAR
+                    </h3>
+                    <div id="pendingList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                    <div class="mt-4 pt-4 border-t border-violet-500/20">
+                        <p class="text-xs text-slate-400 uppercase font-bold">Total Pendente</p>
+                        <p id="totalPendingAmount" class="text-2xl font-mono font-black text-red-400">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="content-pix" class="tab-content">
+            <div class="max-w-2xl mx-auto">
+                <div class="glass-panel p-8 rounded-3xl neon-border text-center">
+                    <div class="inline-block p-4 rounded-full bg-emerald-900/30 border border-emerald-500/30 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-black text-white italic uppercase mb-2 tracking-tight">Pagamento via Pix</h2>
+                    
+                    <div class="bg-white p-6 rounded-2xl inline-block w-full mb-6 border-4 border-slate-700 shadow-2xl">
+                        <img id="pixQRCode" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=00020101021126790014BR.GOV.BCB.PIX2557pix-qr.mercadopago.com/instore/ol/v2/rYX8SyqhKrxUl25ZO7tr5204000053039865802BR592510.894.196%20LEANDRO%20CAETAN6009SAO%20PAULO62080504mpis63044B8A" 
+                            class="w-64 h-64 mx-auto" alt="QR Code Pix">
+                        <p class="text-slate-900 text-xs font-bold mt-2 uppercase tracking-widest">Escaneie para pagar</p>
+                    </div>
+
+                    <button onclick="copyPixKey()" class="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 py-5 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 transition shadow-lg shadow-emerald-900/50 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l-3-3m-3 3l3 3" />
+                        </svg>
+                        Copiar Código Pix
+                    </button>
+
+                    <div class="glass-panel rounded-xl p-4 border border-violet-500/20">
+                        <p class="text-[10px] text-violet-400 uppercase font-bold mb-1">Valor do Buy-in</p>
+                        <p id="pixBuyInValue" class="text-2xl font-mono font-black text-white">R$ 55,00</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="content-mesas" class="tab-content text-center">
+             <div class="mb-6 no-print">
+                <button onclick="randomizeTables()" class="btn-primary px-10 py-4 rounded-xl font-black shadow-2xl transition uppercase tracking-widest text-sm hover:scale-105 active:scale-95">
+                    🎲 Sortear Mesas & Posições
+                </button>
+             </div>
+             <div id="tablesContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-8"></div>
+        </section>
+
+        <section id="content-ranking" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 no-print">
+                <div class="lg:col-span-2 glass-panel p-6 rounded-2xl neon-border">
+                    <h2 class="text-xl font-black text-gradient italic uppercase mb-6">🏆 Classificação Final</h2>
+                    <div class="glass-panel rounded-lg p-3 mb-4 flex items-center justify-between border border-amber-500/20">
+                        <span class="text-xs text-amber-400 font-bold uppercase">Premiação Projetada:</span>
+                        <span id="availablePrize" class="text-lg font-mono font-black text-amber-400">R$ 0,00</span>
+                    </div>
+                    <div id="placementInputs" class="space-y-2"></div>
+                    <button onclick="calculateRanking()" class="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 py-4 rounded-xl font-black uppercase tracking-widest shadow-lg shadow-emerald-900/50 mt-4 transition">Gerar Relatório Final</button>
+                </div>
+                <div class="glass-panel p-6 rounded-2xl h-fit neon-border">
+                    <h2 class="text-xs font-black mb-4 text-violet-400 uppercase tracking-widest border-b border-violet-500/20 pb-2">Config. de Pontos</h2>
+                    <div id="ptsInputsGrid" class="grid grid-cols-1 gap-2 mb-4"></div>
+                    <div class="glass-panel rounded-lg p-3 border border-violet-500/20">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] text-slate-400 uppercase font-bold">Distribuição</span>
+                            <span id="totalPercentDisplay" class="text-xs font-bold text-amber-400">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div id="percentBar" class="bg-gradient-to-r from-violet-500 to-indigo-500 h-2 rounded-full transition-all shadow-lg shadow-violet-500/30" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="finalResultArea" class="mt-10 glass-panel p-4 md:p-8 rounded-2xl border-2 border-violet-500/30 hidden shadow-2xl fade-in">
+                <div id="captureArea" style="background: linear-gradient(145deg, #0f172a, #1e1b4b); padding: 30px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, 0.2);">
+                    <div class="flex justify-between items-end mb-6 border-b-2 border-violet-500/50 pb-4">
+                        <div>
+                            <h1 class="text-3xl md:text-4xl font-black italic mb-1">
+                                <span class="text-gold">🏆 JUAPOKER</span> 
+                                <span class="text-violet-400">CHAMPIONSHIP</span>
+                            </h1>
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-[0.2em]">Resultado Oficial</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="reportDate" class="text-sm font-bold text-slate-300"></p>
+                            <p id="repTimestamp" class="text-[10px] text-slate-500 mt-1"></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                        <div class="glass-panel p-3 rounded border border-violet-500/20"><p class="text-[10px] uppercase text-slate-400 font-bold">Buy-in</p><p id="repBuyIn" class="text-lg font-mono font-bold text-white"></p></div>
+                        <div class="glass-panel p-3 rounded border border-violet-500/20"><p class="text-[10px] uppercase text-slate-400 font-bold">Jogadores</p><p id="repPlayerCount" class="text-lg font-mono font-bold text-white"></p></div>
+                        <div class="glass-panel p-3 rounded border border-red-500/30"><p class="text-[10px] uppercase text-red-400 font-bold">Taxas</p><p id="repTaxTotal" class="text-lg font-mono font-bold text-red-400"></p></div>
+                        <div class="glass-panel p-3 rounded border border-amber-500/30 bg-amber-900/10"><p class="text-[10px] uppercase text-amber-400 font-bold">Prêmio Total</p><p id="repNetPot" class="text-xl font-mono font-black text-gold"></p></div>
+                    </div>
+                    <table class="w-full text-left mb-6 text-sm">
+                        <thead class="glass-panel text-xs font-black uppercase text-slate-300 border-b border-violet-500/20">
+                            <tr><th class="p-3">Pos</th><th class="p-3">Jogador</th><th class="p-3 text-center">Pts</th><th class="p-3 text-right">Prêmio</th></tr>
+                        </thead>
+                        <tbody id="finalTableBody"></tbody>
+                    </table>
+                    <div id="prizeBreakdown" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4"></div>
+                </div>
+                <div class="mt-6 flex flex-wrap gap-4 no-print">
+                    <button onclick="generateShareImage()" class="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 px-6 py-4 rounded-xl font-black text-xs uppercase transition shadow-lg shadow-violet-900/50 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-width="2" /></svg>Gerar Imagem</button>
+                    <button onclick="window.print()" class="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 px-6 py-4 rounded-xl font-black text-xs uppercase transition shadow-lg shadow-red-900/50 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-width="2" /></svg>PDF</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="notification" class="fixed bottom-4 right-4 px-6 py-3 rounded-xl font-bold shadow-2xl transform translate-y-20 transition-all duration-300 z-[9999] text-xs uppercase tracking-widest bg-gradient-to-r from-violet-600 to-indigo-600 text-white border border-white/10"></div>
+
+    <script>
+        // --- LISTA DE JOGADORES FREQUENTES ---
+        const FREQUENT_PLAYERS = [
+            "CAETANO", "GAZELA", "MARLON", "MARCOS A", "LUAN", "NEGO", "ALEX", "VAROLO",
+            "JAIME", "CARDOSO", "THIAGO BAUAUA", "SILVANA", "TUCANINHO", "LUCAS MATOSO", "BROYS",
+            "BUNDINHA", "DIEGO D", "ATILA", "MEXICANO", "CLAUDIOMIRO", "FRED", "PAULO",
+        ];
+
+        // --- CONFIGURAÇÕES ATUALIZADAS ---
+        const DEFAULT_PTS = [100, 80, 65, 55, 45, 35, 25, 15, 10];
+        const DEFAULT_PCT = [48, 28, 15, 9, 0, 0, 0, 0, 0];
+        const RESET_PASSWORD = "192837";
+
+        let players = JSON.parse(localStorage.getItem('juapoker_players')) || [];
+        
+        function save() {
+            localStorage.setItem('juapoker_players', JSON.stringify(players));
+            updateAllTotals();
+        }
+
+        function notify(msg, bg = "from-violet-600 to-indigo-600") {
+            const n = document.getElementById('notification');
+            n.innerText = msg;
+            n.className = `fixed bottom-4 right-4 px-6 py-3 rounded-xl font-bold shadow-2xl transition-all duration-300 z-[9999] text-xs uppercase tracking-widest bg-gradient-to-r ${bg} text-white border border-white/10 transform translate-y-0`;
+            setTimeout(() => n.classList.add('translate-y-20'), 3000);
+        }
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-tab'));
+            document.getElementById(`content-${id}`).classList.add('active');
+            document.getElementById(`tab-${id}`).classList.add('active-tab');
+        }
+
+        function updateAllTotals() {
+            const buyIn = parseFloat(document.getElementById('cfg-buyin').value) || 0;
+            const tax = parseFloat(document.getElementById('cfg-tax').value) || 0;
+            const rebuyVal = parseFloat(document.getElementById('cfg-rebuy').value) || 0;
+
+            let netPot = 0;
+            let confirmed = 0;
+            let totalPaid = 0;
+            let totalPending = 0;
+
+            players.forEach(p => {
+                if (p.paidEntry) {
+                    confirmed++;
+                    netPot += (buyIn - tax);
+                    totalPaid += buyIn;
+                } else {
+                    totalPending += buyIn;
+                }
+                netPot += (p.rebuys * (rebuyVal - tax));
+            });
+
+            document.getElementById('netPotDisplay').innerText = `R$ ${netPot.toFixed(2)}`;
+            document.getElementById('confirmedCount').innerText = `${confirmed}/${players.length}`;
+            document.getElementById('totalPaidAmount').innerText = `R$ ${totalPaid.toFixed(2)}`;
+            document.getElementById('totalPendingAmount').innerText = `R$ ${totalPending.toFixed(2)}`;
+            document.getElementById('pixBuyInValue').innerText = `R$ ${buyIn.toFixed(2)}`;
+            document.getElementById('availablePrize').innerText = `R$ ${netPot.toFixed(2)}`;
+            
+            renderTable();
+            renderStatusLists();
+            updateSelects();
+        }
+
+        function addPlayer(nameInput) {
+            const input = document.getElementById('playerName');
+            const name = (nameInput || input.value).trim().toUpperCase();
+            if (!name) return;
+            if (players.some(p => p.name === name)) return notify("Jogador já cadastrado!", "from-red-600 to-red-700");
+            
+            players.push({ name, paidEntry: false, rebuys: 0 });
+            if(!nameInput) input.value = "";
+            save();
+            notify(`${name} adicionado!`, "from-emerald-600 to-emerald-700");
+        }
+
+        function toggleEntry(index) {
+            players[index].paidEntry = !players[index].paidEntry;
+            save();
+        }
+
+        function updateRebuys(index, val) {
+            players[index].rebuys = Math.max(0, players[index].rebuys + val);
+            save();
+        }
+
+        function removePlayer(index) {
+            const name = players[index].name;
+            players.splice(index, 1);
+            save();
+            notify(`${name} removido`, "from-amber-600 to-amber-700");
+        }
+
+        function renderTable() {
+            const body = document.getElementById('playerTableBody');
+            const buyIn = parseFloat(document.getElementById('cfg-buyin').value) || 0;
+            const rebuyVal = parseFloat(document.getElementById('cfg-rebuy').value) || 0;
+            
+            body.innerHTML = players.map((p, i) => `
+                <tr class="border-b border-violet-500/10 hover:bg-violet-500/5 transition">
+                    <th class="p-4 font-black italic text-sm text-violet-400">${p.name}</th>
+                    <td class="p-4 text-center">
+                        <div class="flex justify-center">
+                            <div class="w-6 h-6 rounded border-2 ${p.paidEntry ? 'bg-emerald-500 border-emerald-400 shadow-lg shadow-emerald-500/30' : 'border-slate-600'}"></div>
+                        </div>
+                    </td>
+                    <td class="p-4 text-center">
+                        <button onclick="toggleEntry(${i})" class="px-3 py-1 rounded text-[10px] font-bold uppercase transition ${p.paidEntry ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-500/30' : 'bg-red-900/40 text-red-400 border border-red-500/30'}">
+                            ${p.paidEntry ? 'Pago' : 'Pendente'}
+                        </button>
+                    </td>
+                    <td class="p-4">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="updateRebuys(${i}, -1)" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-xs font-black transition border border-slate-600">-</button>
+                            <span class="font-mono font-bold text-sm w-4 text-center text-slate-200">${p.rebuys}</span>
+                            <button onclick="updateRebuys(${i}, 1)" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-xs font-black transition border border-slate-600">+</button>
+                        </div>
+                    </td>
+                    <td class="p-4 text-right font-mono text-xs font-bold text-slate-300">R$ ${( (p.paidEntry ? buyIn : 0) + (p.rebuys * rebuyVal) ).toFixed(2)}</td>
+                    <td class="p-4"><button onclick="removePlayer(${i})" class="text-red-400 opacity-50 hover:opacity-100 transition">✕</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderStatusLists() {
+            const paid = document.getElementById('paidList');
+            const pending = document.getElementById('pendingList');
+            paid.innerHTML = ""; pending.innerHTML = "";
+            
+            players.forEach((p, idx) => {
+                const item = `<div class="p-3 glass-panel rounded border border-violet-500/10 flex justify-between items-center"><span class="text-xs font-black uppercase italic text-slate-200">${p.name}</span> <span class="text-[10px] font-mono text-violet-400">#${idx+1}</span></div>`;
+                if(p.paidEntry) paid.innerHTML += item; else pending.innerHTML += item;
+            });
+        }
+
+        function renderFrequentPlayers() {
+            const list = document.getElementById('frequentPlayersList');
+            list.innerHTML = FREQUENT_PLAYERS.map(name => `
+                <button onclick="addPlayer('${name}')" class="frequent-btn">${name}</button>
+            `).join('');
+        }
+
+        function randomizeTables() {
+            const confirmedPlayers = players.filter(p => p.paidEntry).map(p => p.name);
+            if(confirmedPlayers.length < 2) return notify("Mínimo 2 jogadores confirmados!", "from-red-600 to-red-700");
+            
+            for (let i = confirmedPlayers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [confirmedPlayers[i], confirmedPlayers[j]] = [confirmedPlayers[j], confirmedPlayers[i]];
+            }
+
+            const numTables = Math.ceil(confirmedPlayers.length / 10);
+            const container = document.getElementById('tablesContainer');
+            container.innerHTML = "";
+
+            const tables = Array.from({length: numTables}, () => []);
+            confirmedPlayers.forEach((player, idx) => {
+                tables[idx % numTables].push(player);
+            });
+
+            tables.forEach((tablePlayers, i) => {
+                if (tablePlayers.length === 0) return;
+                
+                const tableDiv = document.createElement('div');
+                tableDiv.className = "glass-panel p-6 rounded-2xl neon-border fade-in";
+                
+                let seatsHTML = "";
+                tablePlayers.forEach((name, idx) => {
+                    const angle = (idx / tablePlayers.length) * 2 * Math.PI;
+                    const x = 50 + 40 * Math.cos(angle);
+                    const y = 50 + 40 * Math.sin(angle);
+                    seatsHTML += `<div class="seat ${idx === 0 ? 'dealer' : ''}" style="left:${x}%; top:${y}%"><span>${name}</span></div>`;
+                });
+
+                tableDiv.innerHTML = `
+                    <h3 class="text-xl font-black italic uppercase text-gradient mb-4">Mesa ${i+1} <span class="text-xs text-slate-500 ml-2">(${tablePlayers.length} JOGADORES)</span></h3>
+                    <div class="poker-table">${seatsHTML}</div>
+                    <div class="seats-list mt-4">
+                        ${tablePlayers.map((p, idx) => `
+                            <div class="seat-item ${idx === 0 ? 'dealer-item' : ''}">
+                                <div class="seat-number">${idx + 1}</div>
+                                <div class="font-black italic uppercase text-sm truncate text-slate-200">${p}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(tableDiv);
+            });
+            notify("MESAS SORTEADAS!", "from-violet-600 to-indigo-600");
+        }
+
+        function initRankingInputs() {
+            const ptsGrid = document.getElementById('ptsInputsGrid');
+            ptsGrid.innerHTML = DEFAULT_PTS.map((pts, i) => `
+                <div class="flex items-center justify-between glass-panel p-2 rounded border border-violet-500/10">
+                    <span class="text-[10px] font-black text-violet-400 w-6">${i+1}º</span>
+                    <input type="number" id="pts-${i}" value="${pts}" class="w-16 bg-slate-900/50 border border-slate-700 rounded p-1 text-xs text-center font-bold text-slate-200 input-glow">
+                    <input type="number" id="pct-${i}" value="${DEFAULT_PCT[i]}" class="w-16 bg-amber-900/20 border border-amber-500/30 rounded p-1 text-xs text-center font-bold text-amber-400 input-glow" onchange="updatePercentBar()">
+                </div>
+            `).join('');
+
+            const placementGrid = document.getElementById('placementInputs');
+            placementGrid.innerHTML = Array.from({length: 9}).map((_, i) => `
+                <div class="flex items-center gap-2">
+                    <div class="glass-panel w-10 h-10 flex items-center justify-center rounded-lg border border-violet-500/20 font-black text-xs ${i < 3 ? 'text-amber-400' : 'text-slate-500'}">${i+1}º</div>
+                    <select id="place-${i}" onchange="handlePlacementChange(${i})" class="flex-1 bg-slate-900/50 border border-slate-700 rounded-lg px-4 h-10 text-xs font-bold uppercase input-glow text-slate-200">
+                        <option value="">-- SELECIONE O JOGADOR --</option>
+                    </select>
+                </div>
+            `).join('');
+            updateSelects();
+        }
+
+        function handlePlacementChange(positionIndex) {
+            const currentSelect = document.getElementById(`place-${positionIndex}`);
+            const selectedValue = currentSelect.value;
+            
+            if (selectedValue) {
+                for (let i = 0; i < 9; i++) {
+                    if (i !== positionIndex) {
+                        const otherSelect = document.getElementById(`place-${i}`);
+                        if (otherSelect.value === selectedValue) {
+                            otherSelect.value = "";
+                        }
+                    }
+                }
+            }
+            updateSelects();
+        }
+
+        function updateSelects() {
+            const confirmed = players.filter(p => p.paidEntry).map(p => p.name).sort();
+            const selectedValues = [];
+            for (let i = 0; i < 9; i++) {
+                const val = document.getElementById(`place-${i}`).value;
+                if (val) selectedValues.push(val);
+            }
+            
+            for (let i = 0; i < 9; i++) {
+                const select = document.getElementById(`place-${i}`);
+                const currentVal = select.value;
+                
+                let options = '<option value="">-- SELECIONE O JOGADOR --</option>';
+                
+                confirmed.forEach(name => {
+                    const isSelectedElsewhere = selectedValues.includes(name) && name !== currentVal;
+                    if (!isSelectedElsewhere) {
+                        options += `<option value="${name}" ${name === currentVal ? 'selected' : ''}>${name}</option>`;
+                    }
+                });
+                
+                select.innerHTML = options;
+            }
+        }
+
+        function updatePercentBar() {
+            let total = 0;
+            for(let i = 0; i < 9; i++) total += parseFloat(document.getElementById(`pct-${i}`).value) || 0;
+            const bar = document.getElementById('percentBar');
+            const display = document.getElementById('totalPercentDisplay');
+            bar.style.width = `${Math.min(100, total)}%`;
+            display.innerText = `${total}%`;
+            bar.className = total === 100 ? 
+                "bg-gradient-to-r from-emerald-500 to-emerald-400 h-2 rounded-full transition-all shadow-lg shadow-emerald-500/30" : 
+                total > 100 ? 
+                "bg-gradient-to-r from-red-500 to-red-400 h-2 rounded-full transition-all shadow-lg shadow-red-500/30" : 
+                "bg-gradient-to-r from-violet-500 to-indigo-500 h-2 rounded-full transition-all shadow-lg shadow-violet-500/30";
+        }
+
+        function calculateRanking() {
+            const buyIn = parseFloat(document.getElementById('cfg-buyin').value) || 0;
+            const tax = parseFloat(document.getElementById('cfg-tax').value) || 0;
+            const rebuyVal = parseFloat(document.getElementById('cfg-rebuy').value) || 0;
+            
+            let netPot = 0;
+            let totalTax = 0;
+            players.filter(p => p.paidEntry).forEach(p => {
+                netPot += (buyIn - tax);
+                totalTax += tax;
+                netPot += (p.rebuys * (rebuyVal - tax));
+                totalTax += (p.rebuys * tax);
+            });
+
+            const results = [];
+            for(let i = 0; i < 9; i++) {
+                const name = document.getElementById(`place-${i}`).value;
+                const pts = parseInt(document.getElementById(`pts-${i}`).value) || 0;
+                const pct = parseFloat(document.getElementById(`pct-${i}`).value) || 0;
+                const prize = (netPot * pct) / 100;
+                results.push({ pos: i+1, name: name || "---", pts, prize, hasPlayer: !!name });
+            }
+
+            document.getElementById('repBuyIn').innerText = `R$ ${buyIn.toFixed(2)}`;
+            document.getElementById('repPlayerCount').innerText = players.filter(p => p.paidEntry).length;
+            document.getElementById('repTaxTotal').innerText = `R$ ${totalTax.toFixed(2)}`;
+            document.getElementById('repNetPot').innerText = `R$ ${netPot.toFixed(2)}`;
+            document.getElementById('reportDate').innerText = new Date().toLocaleDateString('pt-br');
+            document.getElementById('repTimestamp').innerText = `Gerado em: ${new Date().toLocaleString('pt-br')}`;
+
+            const tbody = document.getElementById('finalTableBody');
+            tbody.innerHTML = results.map(r => `
+                <tr class="border-b border-violet-500/10 ${r.pos <= 3 ? 'bg-violet-500/5 font-bold' : ''}">
+                    <td class="p-3"><span class="w-6 h-6 rounded-full flex items-center justify-center ${r.pos===1?'bg-gradient-to-br from-amber-400 to-amber-600 text-black shadow-lg shadow-amber-500/30':r.pos===2?'bg-gradient-to-br from-slate-300 to-slate-400 text-black':r.pos===3?'bg-gradient-to-br from-orange-500 to-orange-700 text-white':'bg-slate-800 text-slate-400'} text-[10px] font-black">${r.pos}</span></td>
+                    <td class="p-3 italic uppercase text-violet-400">${r.name}</td>
+                    <td class="p-3 text-center font-mono text-slate-200">${r.pts}</td>
+                    <td class="p-3 text-right font-mono text-emerald-400 font-bold">R$ ${r.prize.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const podium = document.getElementById('prizeBreakdown');
+            const top4 = results.slice(0, 4);
+            podium.innerHTML = top4.map((r, i) => `
+                <div class="podium-${i+1} p-3 rounded-lg border text-center glass-panel">
+                    <p class="text-[9px] uppercase font-black mb-1 ${i===0?'text-amber-400':i===1?'text-slate-300':i===2?'text-orange-400':'text-violet-400'}">${i+1}º LUGAR</p>
+                    <p class="text-sm font-black uppercase italic text-white truncate">${r.name}</p>
+                    <p class="text-lg font-mono font-black text-gold mt-1">${i===3?'R$ '+r.prize.toFixed(2):'R$ '+r.prize.toFixed(2)}</p>
+                    <p class="text-[10px] text-slate-400">${r.pts} pts</p>
+                </div>
+            `).join('');
+
+            document.getElementById('finalResultArea').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('finalResultArea').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        async function generateShareImage() {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.style.display = 'flex';
+            try {
+                const canvas = await html2canvas(document.getElementById('captureArea'), {
+                    backgroundColor: '#0f172a',
+                    scale: 2
+                });
+                const link = document.createElement('a');
+                link.download = `JUAPOKER_RESULTADO_${new Date().toISOString().slice(0,10)}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                notify("IMAGEM SALVA!", "from-violet-600 to-indigo-600");
+            } catch (e) {
+                notify("ERRO AO GERAR IMAGEM", "from-red-600 to-red-700");
+            } finally {
+                overlay.style.display = 'none';
+            }
+        }
+
+        function copyPixKey() {
+            const key = "00020101021126790014BR.GOV.BCB.PIX2557pix-qr.mercadopago.com/instore/ol/v2/rYX8SyqhKrxUl25ZO7tr5204000053039865802BR592510.894.196%20LEANDRO%20CAETAN6009SAO%20PAULO62080504mpis63044B8A";
+            navigator.clipboard.writeText(key).then(() => {
+                notify("CÓDIGO PIX COPIADO!", "from-emerald-600 to-emerald-700");
+            });
+        }
+
+        function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+        function closeResetModal() { 
+            document.getElementById('resetModal').classList.add('hidden'); 
+            document.getElementById('resetPassword').value = "";
+            document.getElementById('resetError').classList.add('hidden');
+        }
+        function confirmReset() {
+            if(document.getElementById('resetPassword').value === RESET_PASSWORD) {
+                players = [];
+                localStorage.clear();
+                location.reload();
+            } else {
+                document.getElementById('resetError').classList.remove('hidden');
+            }
+        }
+
+        function showValidationModal(message) {
+            document.getElementById('validationMessage').innerText = message;
+            document.getElementById('validationModal').classList.remove('hidden');
+        }
+
+        function closeValidationModal() {
+            document.getElementById('validationModal').classList.add('hidden');
+        }
+
+        window.onload = () => {
+            renderFrequentPlayers();
+            initRankingInputs();
+            updateAllTotals();
+            updatePercentBar();
+        };
+    </script>
+</body>
+</html>
